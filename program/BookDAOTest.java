@@ -5,12 +5,27 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class BookDAOTest {
     private BookDAO bookDAO;
     private PatronDAO patronDAO;
+
+    // These tests delete every row, so they must never run against the real database.
+    @BeforeAll
+    public static void useTestDatabase() {
+        String testUrl = System.getenv("DB_TEST_URL");
+        if (testUrl == null) {
+            testUrl = "jdbc:mysql://localhost:3306/project_db_test";
+        }
+        String dbName = testUrl.replaceAll("\\?.*$", "");
+        if (!dbName.endsWith("_test")) {
+            throw new IllegalStateException("Test database name must end with _test: " + testUrl);
+        }
+        System.setProperty("db.url", testUrl);
+    }
 
     @BeforeEach
     public void setUp() throws SQLException {

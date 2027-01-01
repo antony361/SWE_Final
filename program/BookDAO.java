@@ -45,33 +45,57 @@ public class BookDAO {
     }
 
     public void borrowBook(String bookId, String patronId) throws SQLException {
-        String sql = "UPDATE books SET isBorrowed = TRUE WHERE bookId = ?";
-        PreparedStatement pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, bookId);
-        pstmt.executeUpdate();
-        pstmt.close();
+        conn.setAutoCommit(false);
+        try {
+            // Only succeeds if the book exists and is not already borrowed.
+            String sql = "UPDATE books SET isBorrowed = TRUE WHERE bookId = ? AND isBorrowed = FALSE";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, bookId);
+                if (pstmt.executeUpdate() != 1) {
+                    throw new SQLException("Book not found or already borrowed: " + bookId);
+                }
+            }
 
-        sql = "INSERT INTO borrowed_books (bookId, patronId, borrowDate, dueDate) VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 14 DAY))";
-        pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, bookId);
-        pstmt.setString(2, patronId);
-        pstmt.executeUpdate();
-        pstmt.close();
+            sql = "INSERT INTO borrowed_books (bookId, patronId, borrowDate, dueDate) VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 14 DAY))";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, bookId);
+                pstmt.setString(2, patronId);
+                pstmt.executeUpdate();
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
+        }
     }
 
     public void returnBook(String bookId, String patronId) throws SQLException {
-        String sql = "UPDATE books SET isBorrowed = FALSE WHERE bookId = ?";
-        PreparedStatement pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, bookId);
-        pstmt.executeUpdate();
-        pstmt.close();
+        conn.setAutoCommit(false);
+        try {
+            // Only succeeds if this patron really has this book.
+            String sql = "DELETE FROM borrowed_books WHERE bookId = ? AND patronId = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, bookId);
+                pstmt.setString(2, patronId);
+                if (pstmt.executeUpdate() != 1) {
+                    throw new SQLException("No loan found for book " + bookId + " and patron " + patronId);
+                }
+            }
 
-        sql = "DELETE FROM borrowed_books WHERE bookId = ? AND patronId = ?";
-        pstmt = conn.prepareStatement(sql);
-        pstmt.setString(1, bookId);
-        pstmt.setString(2, patronId);
-        pstmt.executeUpdate();
-        pstmt.close();
+            sql = "UPDATE books SET isBorrowed = FALSE WHERE bookId = ?";
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setString(1, bookId);
+                pstmt.executeUpdate();
+            }
+            conn.commit();
+        } catch (SQLException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
+        }
     }
 
     public void addBooks(List<Book> books) throws SQLException {

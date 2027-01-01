@@ -25,8 +25,12 @@ public class UserInterface {
             System.out.println("6. Return Book");
             System.out.println("7. Exit");
             System.out.print("Enter choice: ");
-            int choice = scanner.nextInt();
-            scanner.nextLine();  // Consume newline left-over
+            int choice;
+            try {
+                choice = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                choice = -1;  // Falls through to "Invalid choice."
+            }
 
             switch (choice) {
                 case 1:

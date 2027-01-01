@@ -6,11 +6,7 @@ public class Library {
     private Connection conn;
 
     public Library() throws SQLException {
-        // Change the database URL, username, and password as per your MySQL setup
-        String url = "jdbc:mysql://localhost:3306/project_db";
-        String user = "root";
-        String password = "12345678";
-        conn = DriverManager.getConnection(url, user, password);
+        conn = DatabaseConnection.getConnection();
         createTables();
     }
 
