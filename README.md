@@ -70,3 +70,14 @@ Usage Instructions
    - 7: Exit
 
 3. Follow the prompts to perform the desired action.
+
+Database Credentials
+The application reads its database settings from environment variables (no password is stored in the code):
+   - DB_USER: MySQL user (required)
+   - DB_PASSWORD: MySQL password (required)
+   - DB_URL: JDBC URL (optional, defaults to jdbc:mysql://localhost:3306/project_db)
+
+Running the Tests
+The tests delete every row in the tables, so they run against a separate database.
+   1. Create a database named project_db_test with the same three tables as above.
+   2. Optionally set DB_TEST_URL (defaults to jdbc:mysql://localhost:3306/project_db_test). The database name must end with _test.
